@@ -1,0 +1,103 @@
+# dealerflow configuration
+# ------------------------
+# Copy to config.yaml and edit. Every key is optional — defaults are shown.
+# Secrets do NOT belong here; put them in .env (see .env.example).
+#
+# Precedence: CLI flags > environment / .env > this file > built-in defaults.
+
+# Underlyings to monitor. SPX gives the cleanest read of the structural hedging book;
+# SPY/QQQ add ETF flow. Single stocks work but the dealer-sign assumption is weaker there.
+watchlist: [SPX, SPY, QQQ]
+
+# Providers are tried IN ORDER and the first success wins. Chains are never merged across
+# providers (two feeds' open interest describe different books, so summing them is nonsense).
+#   cboe     free, ~15-min delayed, real OI and IV, no key required   <- default
+#   yfinance fallback; thinner IV, slower (one request per expiry)
+#   tradier  real-time, needs DEALERFLOW_TRADIER_TOKEN
+#   polygon  real-time full-chain snapshots, needs DEALERFLOW_POLYGON_KEY
+#   fixture  offline replay from a saved chain file (set fixture_path)
+providers: [cboe, yfinance]
+
+# Offline replay: point at a saved chain JSON/CSV or a directory of {SYMBOL}.json files.
+# fixture_path: ./tests/fixtures/cboe_spy.json
+
+# ---------------------------------------------------------------- storage
+# SQLite is authoritative. Parquet is an optional columnar mirror for research
+# (needs the 'parquet' extra); set to null to disable.
+store_path: data/dealerflow.db
+parquet_dir: data/parquet
+retain_snapshot_days: 400
+
+# ---------------------------------------------------------------- pricing assumptions
+market:
+  # Continuous risk-free rate, as a DECIMAL (0.04 == 4%). Sets the forward, and therefore
+  # exactly where vanna changes sign.
+  risk_free_rate: 0.04
+
+  # Continuous dividend yield of the underlying. ~0.013 for SPX/SPY, ~0.006 for QQQ.
+  # Leaving this at 0 biases call deltas up and put deltas down.
+  dividend_yield: 0.013
+
+  # Shares per contract. 100 for listed US equity and index options.
+  contract_multiplier: 100
+
+  # Ignore expiries beyond this many calendar days. Keeps slow-moving LEAPS delta from
+  # swamping the front-cycle flow that actually drives short-term price action.
+  # null keeps the entire curve.
+  #
+  # Note: `dealerflow strategy` needs a back month well beyond the front expiry to build a
+  # calendar, so it widens this automatically for its own run (~74 days with default settings).
+  # Library callers should set market.max_dte = StrategyConfig().required_chain_days().
+  max_dte: 60
+
+  # Keep strikes within this fraction of spot (0.25 == ±25%). Deep wings hold negligible
+  # gamma but can distort the cumulative flip search on thin 0DTE chains. null disables.
+  strike_window: 0.25
+
+  # Drop contracts at or below this open interest before aggregating.
+  min_open_interest: 0
+
+  # THE dominant modelling assumption. 'standard' = dealers long calls / short puts, which
+  # makes positive net GEX a vol-suppressing regime. 'inverted' flips it — run both
+  # occasionally to see how much of your conclusion rests on the assumption.
+  dealer_convention: standard
+
+# ---------------------------------------------------------------- monitoring loop
+watch:
+  # Minutes between snapshots. 60 is ample for cycle/regime work on a delayed feed;
+  # going below 15 only makes sense with a real-time provider.
+  interval_minutes: 60
+
+  # Skip ticks outside 09:30-16:00 ET. Delayed feeds do not update overnight, so off-hours
+  # ticks just re-store identical data.
+  market_hours_only: true
+
+  # Dedicated snapshots at the two moments charm-driven re-hedging concentrates.
+  snapshot_at_open: true
+  snapshot_at_close: true
+  open_offset_minutes: 10
+  close_offset_minutes: 10
+
+  # Take one snapshot immediately on startup rather than waiting for the first interval.
+  run_immediately: true
+
+# ---------------------------------------------------------------- output
+output:
+  directory: output
+  chart_dpi: 140
+  chart_style: dark   # dark | light
+  write_charts: true
+
+# ---------------------------------------------------------------- alerting
+# Rules live in their own file. Missing file = alerting disabled.
+alerts_file: alerts.yaml
+
+# Active delivery targets: console, file, discord, slack, email.
+# Webhook URLs and SMTP credentials come from .env, not from here.
+notifiers: [console, file]
+alert_log_file: output/alerts.jsonl
+
+# ---------------------------------------------------------------- logging
+log_level: INFO
+log_format: console   # console | json
+# log_file: output/dealerflow.log

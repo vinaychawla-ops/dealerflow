@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "install (dev)",
+      "type": "shell",
+      "command": "python -m pip install -e '.[dev,parquet,yfinance]'",
+      "problemMatcher": []
+    },
+    { "label": "test", "type": "shell", "command": "pytest -q", "group": "test",
+      "problemMatcher": [] },
+    { "label": "lint", "type": "shell", "command": "ruff check src tests",
+      "problemMatcher": [] },
+    { "label": "format", "type": "shell", "command": "ruff format src tests",
+      "problemMatcher": [] },
+    { "label": "typecheck", "type": "shell", "command": "mypy", "problemMatcher": [] },
+    {
+      "label": "check all",
+      "dependsOrder": "sequence",
+      "dependsOn": ["lint", "typecheck", "test"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "analyze SPX",
+      "type": "shell",
+      "command": "dealerflow analyze SPX",
+      "problemMatcher": []
+    }
+  ]
+}

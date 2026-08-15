@@ -1,0 +1,101 @@
+# dealerflow alert rules
+# ----------------------
+# Copy to alerts.yaml. Validate with:  dealerflow check-rules
+#
+# Each rule needs a unique `name` and a `kind`. Optional on every rule:
+#   severity          info | warning | critical      (default: warning)
+#   enabled           false to keep a rule on file but inactive
+#   symbols           [SPX, SPY] to scope it; omit for all watchlist symbols
+#   cooldown_minutes  suppress re-firing within this window (default: 60)
+#   message           override text; supports {underlying} {spot} {value} {previous}
+#                     {level} {metric} {regime} {phase} and the rule's own payload fields
+#
+# Cooldowns are persisted in the snapshot store, so restarting `watch` does not
+# unleash a burst of duplicate alerts.
+
+rules:
+  # ---------------------------------------------------------------- regime changes
+  # The single most consequential event in dealer-flow terms: crossing the zero-gamma
+  # level changes hedging from stabilising to destabilising.
+  - name: zero_gamma_crossed
+    kind: zero_gamma_cross
+    severity: critical
+    cooldown_minutes: 120
+    message: "{underlying} crossed zero gamma at {level:,.0f} — {direction}. Dealer hedging now works the other way."
+
+  - name: dealer_gamma_turned_short
+    kind: metric_threshold
+    metric: net_gex
+    op: lt
+    value: 0
+    severity: critical
+    cooldown_minutes: 240
+
+  - name: regime_changed
+    kind: regime_change
+    severity: warning
+    cooldown_minutes: 180
+
+  # ---------------------------------------------------------------- vanna
+  # Net vanna flipping sign inverts the entire "vol down = market up" relationship.
+  - name: net_vanna_flipped_sign
+    kind: metric_sign_change
+    metric: net_vex
+    severity: critical
+    cooldown_minutes: 240
+
+  # A large move in vanna exposure means positioning has shifted materially, not just priced.
+  - name: vanna_exposure_shifted
+    kind: metric_change_pct
+    metric: net_vex
+    change_pct: 30
+    severity: info
+    cooldown_minutes: 240
+
+  # ---------------------------------------------------------------- structural levels
+  - name: approaching_call_wall
+    kind: near_level
+    level: call_wall
+    within_pct: 0.4
+    severity: info
+    symbols: [SPX, SPY]
+
+  - name: approaching_put_wall
+    kind: near_level
+    level: put_wall
+    within_pct: 0.4
+    severity: warning
+    symbols: [SPX, SPY]
+
+  # ---------------------------------------------------------------- volatility regime
+  # Backwardation is the condition under which the usual vanna tailwind stops being a
+  # tailwind. Worth knowing the moment it appears.
+  - name: term_structure_inverted
+    kind: term_structure
+    shape: backwardation
+    severity: critical
+    cooldown_minutes: 360
+
+  # ---------------------------------------------------------------- expiration cycle
+  - name: vix_expiration_this_week
+    kind: cycle
+    days_to: vix_expiry
+    within_days: 3
+    severity: info
+    cooldown_minutes: 1440
+
+  - name: opex_approaching
+    kind: cycle
+    days_to: opex
+    within_days: 2
+    severity: info
+    cooldown_minutes: 1440
+
+  # The other side of the cycle: supportive flow has rolled off and the market is more
+  # exposed to whatever comes next.
+  - name: post_opex_flow_vacuum
+    kind: cycle
+    phase: post_opex
+    severity: warning
+    cooldown_minutes: 1440
+    message: "{underlying}: post-OpEx flow vacuum — the expiring open interest that was generating the mechanical bid has settled."
