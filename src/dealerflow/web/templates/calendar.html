@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Expiration calendar · dealerflow{% endblock %}
+{% block content %}
+<section class="page-head"><h1>Expiration calendar</h1></section>
+
+<section class="card cycle-card {{ 'vacuum' if cycle.in_flow_vacuum }}">
+  <h2>{{ reference.strftime('%A %d %B %Y') }}</h2>
+  <p class="phase">phase: <strong>{{ cycle.phase }}</strong>
+    {% if cycle.in_flow_vacuum %}<span class="danger">(flow vacuum)</span>{% endif %}</p>
+  <p>{{ cycle.narrative() }}</p>
+</section>
+
+<section class="card">
+  <table class="calendar">
+    <thead><tr><th>Date</th><th>Day</th><th>Event</th><th class="num">In</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      {% set days = e.days_from(reference) %}
+      <tr class="{{ 'soon' if days <= 7 }}">
+        <td>{{ e.date.isoformat() }}</td>
+        <td class="muted">{{ e.date.strftime('%a') }}</td>
+        <td>{{ e.label }}</td>
+        <td class="num">{% if days == 0 %}today{% else %}{{ days }}d{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -2,11 +2,40 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "serve (web app)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "serve",
+        "--open"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "serve (auto-reload)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "serve",
+        "--reload"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "analyze SPX",
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["analyze", "SPX"],
+      "args": [
+        "analyze",
+        "SPX"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -16,7 +45,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["analyze", "${input:symbol}"],
+      "args": [
+        "analyze",
+        "${input:symbol}"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -27,8 +59,10 @@
       "request": "launch",
       "module": "dealerflow",
       "args": [
-        "analyze", "SPY",
-        "--provider", "fixture",
+        "analyze",
+        "SPY",
+        "--provider",
+        "fixture",
         "--no-charts"
       ],
       "env": {
@@ -44,7 +78,12 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["charm-decay", "SPX", "--days", "12"],
+      "args": [
+        "charm-decay",
+        "SPX",
+        "--days",
+        "12"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -54,7 +93,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["vanna-scenarios", "SPX"],
+      "args": [
+        "vanna-scenarios",
+        "SPX"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -64,7 +106,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["strategy", "SPX"],
+      "args": [
+        "strategy",
+        "SPX"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -74,7 +119,11 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["calendar", "--months", "4"],
+      "args": [
+        "calendar",
+        "--months",
+        "4"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -84,7 +133,11 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["watch", "--once", "--force"],
+      "args": [
+        "watch",
+        "--once",
+        "--force"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -94,7 +147,9 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["watch"],
+      "args": [
+        "watch"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -104,7 +159,12 @@
       "type": "debugpy",
       "request": "launch",
       "module": "dealerflow",
-      "args": ["report", "SPX", "--format", "html"],
+      "args": [
+        "report",
+        "SPX",
+        "--format",
+        "html"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -114,7 +174,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
-      "args": ["-v", "tests"],
+      "args": [
+        "-v",
+        "tests"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"
@@ -124,7 +187,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
-      "args": ["-v", "${file}"],
+      "args": [
+        "-v",
+        "${file}"
+      ],
       "console": "integratedTerminal",
       "justMyCode": false,
       "cwd": "${workspaceFolder}"

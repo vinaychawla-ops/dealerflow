@@ -1,0 +1,53 @@
+<div class="grid">
+  {% for card in cards %}
+  <article class="card symbol-card {{ 'empty' if card.empty }}">
+    {% if card.empty %}
+      <header><h2>{{ card.underlying }}</h2></header>
+      <p class="muted small">No stored snapshot.</p>
+      <form method="post" action="/actions/refresh/{{ card.underlying }}"
+            hx-post="/actions/refresh/{{ card.underlying }}" hx-target="#toast" hx-swap="innerHTML">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="small-btn" type="submit">Fetch now</button>
+      </form>
+    {% else %}
+      <header>
+        <h2><a href="/symbol/{{ card.underlying }}">{{ card.underlying }}</a>
+          <span class="spot">{{ "%.2f"|format(card.spot) }}</span></h2>
+        <span class="badge bias-{{ card.bias }}">{{ card.regime.replace('_', ' ') }}</span>
+      </header>
+      <p class="muted small">
+        {{ card.as_of.strftime('%Y-%m-%d %H:%M') }} UTC · {{ card.source }} ·
+        {{ "{:,}".format(card.contracts) }} contracts · conviction {{ "%.0f%%"|format(card.conviction * 100) }}
+      </p>
+      <table class="kv">
+        <tr><th>Net GEX</th><td class="{{ 'pos' if card.totals.gex >= 0 else 'neg' }}">
+          {{ card.totals.gex | bn }}<span class="muted"> /1%</span></td></tr>
+        <tr><th>Net VEX</th><td class="{{ 'pos' if card.totals.vex >= 0 else 'neg' }}">
+          {{ card.totals.vex | bn }}<span class="muted"> /vol pt</span></td></tr>
+        <tr><th>Net CHEX</th><td class="{{ 'pos' if card.totals.chex >= 0 else 'neg' }}">
+          {{ card.totals.chex | bn }}<span class="muted"> /day</span></td></tr>
+        <tr><th>Zero gamma</th><td>
+          {% if card.levels.zero_gamma %}{{ "{:,.0f}".format(card.levels.zero_gamma) }}
+          <span class="muted">({{ "%+.2f%%"|format(card.levels.distance_pct(card.levels.zero_gamma)) }})</span>
+          {% else %}—{% endif %}</td></tr>
+        <tr><th>Walls</th><td>
+          {% if card.levels.put_wall %}{{ "{:,.0f}".format(card.levels.put_wall) }}{% else %}—{% endif %}
+          <span class="muted">/</span>
+          {% if card.levels.call_wall %}{{ "{:,.0f}".format(card.levels.call_wall) }}{% else %}—{% endif %}</td></tr>
+        <tr><th>Cycle</th><td>{{ card.cycle.phase }}
+          <span class="muted">{{ card.cycle.days_to_vix }}d VIX · {{ card.cycle.days_to_opex }}d OpEx</span></td></tr>
+      </table>
+      <div class="card-actions">
+        <a class="small-btn" href="/symbol/{{ card.underlying }}">Flow</a>
+        <a class="small-btn" href="/strategy/{{ card.underlying }}">Strategy</a>
+        <form method="post" action="/actions/refresh/{{ card.underlying }}"
+              hx-post="/actions/refresh/{{ card.underlying }}" hx-target="#toast"
+              hx-swap="innerHTML" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="small-btn" type="submit">Refresh</button>
+        </form>
+      </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>

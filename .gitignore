@@ -34,3 +34,10 @@ htmlcov/
 .idea/
 *.swp
 .DS_Store
+
+# vendored front-end libraries (downloaded by `dealerflow vendor-assets`)
+src/dealerflow/web/static/vendor/
+
+# deployment
+deploy/certs/
+backups/

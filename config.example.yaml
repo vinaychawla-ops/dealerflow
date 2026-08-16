@@ -97,6 +97,27 @@ alerts_file: alerts.yaml
 notifiers: [console, file]
 alert_log_file: output/alerts.jsonl
 
+# ---------------------------------------------------------------- web app
+# `dealerflow serve`. Secrets (password hash, secret key) belong in .env, NOT here.
+web:
+  # Symbol the nav links to first. Defaults to the first watchlist entry.
+  # default_symbol: SPX
+
+  # Mark the session cookie HTTPS-only. MUST be true behind TLS; leave false for plain-HTTP
+  # local use, or the cookie is never sent and login silently fails.
+  secure_cookies: false
+
+  # Session lifetime in seconds (default one week).
+  session_max_age_seconds: 604800
+
+  # Manual provider refreshes allowed per window, per symbol. This protects the upstream feed
+  # from your own server — an SPX chain is ~13 MB per fetch.
+  refresh_max_per_window: 3
+  refresh_window_seconds: 300
+
+  # Expose /api/docs. Off by default: an unnecessary surface on a public host.
+  enable_api_docs: false
+
 # ---------------------------------------------------------------- logging
 log_level: INFO
 log_format: console   # console | json

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ symbol }} · no data · dealerflow{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>No stored snapshot for {{ symbol }}</h1>
+  <p>
+    The web app reads from the snapshot store rather than fetching on every page load — that is
+    what keeps it fast and keeps the server from hammering the upstream feed. Nothing has been
+    collected for this symbol yet.
+  </p>
+  <p>Either start the collector:</p>
+  <pre><code>dealerflow watch</code></pre>
+  <p>or pull one chain right now:</p>
+  <form method="post" action="/actions/refresh/{{ symbol }}"
+        hx-post="/actions/refresh/{{ symbol }}" hx-target="#toast" hx-swap="innerHTML">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="primary" type="submit">Fetch {{ symbol }} now</button>
+  </form>
+</section>
+{% endblock %}

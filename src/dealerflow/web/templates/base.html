@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}dealerflow{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/vendor/alpine.min.js" defer></script>
+  <script src="/static/vendor/echarts.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+
+<header class="topbar">
+  <a class="brand" href="/">dealerflow</a>
+  <nav>
+    <a href="/" class="{{ 'on' if active == 'overview' }}">Overview</a>
+    <a href="/symbol/{{ default_symbol }}" class="{{ 'on' if active == 'symbol' }}">Flow</a>
+    <a href="/strategy/{{ default_symbol }}" class="{{ 'on' if active == 'strategy' }}">Strategy</a>
+    <a href="/history/{{ default_symbol }}" class="{{ 'on' if active == 'history' }}">History</a>
+    <a href="/calendar" class="{{ 'on' if active == 'calendar' }}">Calendar</a>
+    <a href="/settings" class="{{ 'on' if active == 'settings' }}">Settings</a>
+  </nav>
+  <div class="topbar-right">
+    <span id="live-dot" class="dot" title="Live connection"></span>
+    {% if not open_mode %}
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link" type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+
+{% if open_mode %}
+<div class="banner banner-warn">
+  <strong>Open mode</strong> — no password is configured, so anyone who can reach this port has
+  full access. Run <code>dealerflow hash-password</code> before exposing this beyond localhost.
+</div>
+{% endif %}
+
+{% if overrides_active %}
+<div class="banner banner-override">
+  <strong>Session assumptions active</strong> —
+  {% for k, v in overrides_summary.items() %}<code>{{ k }}={{ v }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+  Every number below is computed under these, not the configured defaults.
+  <form method="post" action="/actions/overrides/reset" hx-post="/actions/overrides/reset"
+        hx-target="#toast" hx-swap="innerHTML" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="link" type="submit">Reset</button>
+  </form>
+</div>
+{% endif %}
+
+<div id="toast" class="toast-area" aria-live="polite"></div>
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<footer>
+  <span>dealerflow {{ app_version }}</span>
+  <span class="muted">
+    Exposures assume dealers are long calls and short puts ({{ dealer_convention }} convention).
+    Open interest is prior-session official. Quotes may be delayed.
+    <strong>Not investment advice.</strong>
+  </span>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

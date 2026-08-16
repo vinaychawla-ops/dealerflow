@@ -45,8 +45,18 @@ dependencies = [
 parquet = ["pyarrow>=12.0"]
 # Fallback chain provider + underlying daily history for EMAs.
 yfinance = ["yfinance>=0.2.40"]
-# Local read-only dashboard (`dealerflow serve`).
-dashboard = ["fastapi>=0.110", "uvicorn>=0.27"]
+# Interactive local/VPS web application (`dealerflow serve`).
+# jinja2 renders the pages, itsdangerous signs the session cookie, python-multipart parses
+# form posts. No JS build step: the front-end assets are vendored by `dealerflow vendor-assets`.
+web = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "jinja2>=3.1",
+  "itsdangerous>=2.1",
+  "python-multipart>=0.0.9",
+]
+# Backwards-compatible alias for the old extra name.
+dashboard = ["dealerflow[web]"]
 dev = [
   "pytest>=7.4",
   "pytest-cov>=4.1",
@@ -56,7 +66,7 @@ dev = [
   "pandas-stubs",
 ]
 all = [
-  "dealerflow[parquet,yfinance,dashboard,dev]",
+  "dealerflow[parquet,yfinance,web,dev]",
 ]
 
 [project.scripts]
@@ -70,7 +80,7 @@ Source = "https://github.com/your-org/dealerflow"
 where = ["src"]
 
 [tool.setuptools.package-data]
-dealerflow = ["py.typed", "resources/*.yaml"]
+dealerflow = ["py.typed", "resources/*.yaml", "web/templates/**/*.html", "web/static/**/*"]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -130,7 +140,7 @@ known-first-party = ["dealerflow"]
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
 python_version = "3.9"
-files = ["src/dealerflow"]
+files = ["src/dealerflow", "scripts"]
 strict = true
 warn_unreachable = true
 disallow_untyped_defs = true
@@ -141,14 +151,14 @@ plugins = []
 # Optional extras that may not be installed in a given environment.
 module = [
   "yfinance.*", "apscheduler.*", "matplotlib.*", "pyarrow.*",
-  "uvicorn.*", "fastapi.*",
+  "uvicorn.*", "fastapi.*", "starlette.*", "itsdangerous.*", "jinja2.*",
 ]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # The dashboard is an optional extra. Without FastAPI installed its route decorators are
 # untyped, which is not a defect in our code — so the check is relaxed for this module only.
-module = ["dealerflow.dashboard"]
+module = ["dealerflow.dashboard", "dealerflow.web.*"]
 disallow_untyped_decorators = false
 
 # ---------------------------------------------------------------- pytest

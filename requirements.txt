@@ -1,0 +1,40 @@
+# dealerflow — runtime dependencies
+#
+# Pinned to the exact versions this build was tested against (516 tests, ruff clean, mypy
+# strict clean). pyproject.toml is the authoritative source of *ranges*; this file is the
+# reproducible *lock* for a plain pip workflow and for the Docker image.
+#
+#   pip install -r requirements.txt          # core + web app
+#   pip install -r requirements-dev.txt      # ...plus the test and lint toolchain
+#
+# Prefer the package extras if you are installing the project itself:
+#   pip install -e ".[web]"        pip install -e ".[all]"
+#
+# Python 3.9+ is supported; 3.12 is what the Docker image uses.
+
+
+# ---------------------------------------------------------------- core analytics
+numpy==2.0.2              # vectorised greeks
+pandas==2.3.3             # chain frames
+httpx==0.28.1             # provider HTTP with retry
+pydantic==2.13.4          # validated config and alert rules
+pydantic-settings==2.11.0 # layered settings
+typer==0.23.2             # CLI
+rich==15.0.0              # console rendering
+PyYAML==6.0.3             # config.yaml and alerts.yaml
+tenacity==9.1.2           # provider retry/backoff
+matplotlib==3.9.4         # PNG charts
+APScheduler==3.11.3       # watch loop
+
+# ---------------------------------------------------------------- web application
+# Omit this block for a CLI-only install.
+fastapi==0.128.8          # web application
+uvicorn==0.39.0           # ASGI server
+jinja2==3.1.6             # server-rendered templates
+itsdangerous==2.2.0       # signed session cookies
+python-multipart==0.0.20  # form posts
+
+# ---------------------------------------------------------------- optional extras
+# Uncomment as needed — the code degrades gracefully when they are absent.
+# pyarrow==17.0.0            # Parquet mirror of the snapshot store
+# yfinance==0.2.44           # fallback chain provider + daily price history

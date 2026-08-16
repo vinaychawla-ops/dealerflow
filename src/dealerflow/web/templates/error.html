@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ kind }} · dealerflow{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ kind }}</h1>
+  <p>{{ message }}</p>
+  <a class="button" href="/">Back to overview</a>
+</section>
+{% endblock %}

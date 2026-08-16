@@ -1,0 +1,65 @@
+<div class="summary-grid">
+  <div class="stat">
+    <span class="stat-label">Spot</span>
+    <span class="stat-value">{{ "{:,.2f}".format(result.spot) }}</span>
+    <span class="muted small">{{ result.as_of.strftime('%Y-%m-%d %H:%M') }} UTC · {{ result.snapshot.source }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Regime</span>
+    <span class="stat-value badge bias-{{ result.regime.bias }}">{{ result.regime.regime.replace('_',' ') }}</span>
+    <span class="muted small">conviction {{ "%.0f%%"|format(result.regime.conviction * 100) }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Net GEX <span class="muted">/1%</span></span>
+    <span class="stat-value {{ 'pos' if result.report.totals.gex >= 0 else 'neg' }}">{{ result.report.totals.gex | bn }}</span>
+    <span class="muted small">balance {{ result.report.gamma_balance | signed }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Net VEX <span class="muted">/vol pt</span></span>
+    <span class="stat-value {{ 'pos' if result.report.totals.vex >= 0 else 'neg' }}">{{ result.report.totals.vex | bn }}</span>
+    <span class="muted small">balance {{ result.report.vanna_balance | signed }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Net CHEX <span class="muted">/day</span></span>
+    <span class="stat-value {{ 'pos' if result.report.totals.chex >= 0 else 'neg' }}">{{ result.report.totals.chex | bn }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Term structure</span>
+    <span class="stat-value">{{ result.term.shape }}</span>
+    <span class="muted small">
+      {% if result.term.slope is not none %}{{ "%+.2f"|format(result.term.slope) }} vol pts{% endif %}
+      {% if result.term.vix_spot %}· VIX {{ "%.2f"|format(result.term.vix_spot) }}{% endif %}
+    </span>
+  </div>
+</div>
+
+<table class="levels">
+  <thead><tr><th>Level</th><th>Price</th><th>Distance</th></tr></thead>
+  <tbody>
+  {% for name, value in [
+      ('zero gamma', result.levels.zero_gamma),
+      ('call wall', result.levels.call_wall),
+      ('put wall', result.levels.put_wall),
+      ('vanna flip', result.levels.vanna_flip),
+      ('max pain', result.levels.max_pain),
+      ('front magnet', result.levels.magnet)] %}
+    <tr>
+      <td>{{ name }}</td>
+      <td class="num">{% if value %}{{ "{:,.2f}".format(value) }}{% else %}—{% endif %}</td>
+      <td class="num muted">
+        {% if value %}{{ "%+.2f%%"|format(result.levels.distance_pct(value)) }}{% else %}—{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<p class="muted small rows">
+  rows: {{ "{:,}".format(excluded.get('input_rows', 0)) }} fetched →
+  {{ "{:,}".format(excluded.get('rows_used', 0)) }} used
+  (−{{ "{:,}".format(excluded.get('dropped_expired', 0)) }} expired,
+   −{{ "{:,}".format(excluded.get('dropped_dte_or_strike_window', 0)) }} outside window,
+   −{{ "{:,}".format(excluded.get('dropped_no_open_interest', 0)) }} no OI,
+   −{{ "{:,}".format(excluded.get('dropped_no_iv', 0)) }} no IV)
+  · snapshot #{{ snapshot_id }}
+</p>

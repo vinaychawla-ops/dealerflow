@@ -44,9 +44,29 @@ src/dealerflow/
 ├── charts.py          Matplotlib. Headless (Agg). Writes files, returns paths.
 ├── report.py          Markdown / JSON / self-contained HTML.
 ├── watch.py           APScheduler monitoring loop.
-├── dashboard.py       Optional FastAPI read-only view.
+├── dashboard.py       Legacy read-only view, superseded by web/.
+├── web/               Interactive web application (optional `web` extra).
+│   ├── app.py         FastAPI factory: middleware, auth posture, error handlers.
+│   ├── deps.py        Auth guard, CSRF enforcement, page context. Audit security here.
+│   ├── security.py    scrypt hashing, CSRF, rate limiting, CSP headers. Stdlib crypto only.
+│   ├── services.py    Store-backed analysis with an LRU cache. THE caching contract.
+│   ├── series.py      Analytics -> compact JSON for ECharts. Units live in the payload.
+│   ├── events.py      SSE broker + snapshot poller.
+│   ├── vendor.py      Downloads front-end assets so the CSP can stay 'self'-only.
+│   ├── routes/        pages (HTML), api (JSON), actions (writes), stream (SSE).
+│   ├── templates/     Jinja2 + HTMX partials.
+│   └── static/        app.css, app.js, vendor/ (gitignored, built by vendor-assets).
 ├── config.py          Layered pydantic-settings config.
 └── cli.py             Typer CLI. Thin — all logic lives in the modules above.
+
+scripts/
+└── generate_architecture.py   Diagram model -> .vsdx / .svg / .png. The node and edge
+                               lists ARE the architecture documentation; regenerate after
+                               any structural change (`make diagram`).
+
+docs/architecture.{vsdx,svg,png}   Generated. Do not hand-edit — edit the script.
+requirements.txt / requirements-dev.txt   Pinned lock for pip workflows and Docker.
+                               pyproject.toml stays authoritative for version RANGES.
 ```
 
 ### Dependency direction
@@ -58,6 +78,7 @@ greeks ← exposure ← levels/flows ← regime ← analysis ← cli/watch/dashb
 models ←─────────────┘                        ↑
 marketcal ← expirations ──────────────────────┘
 providers → models          store → models          charts/report/strategy → analysis
+web → analysis + strategy + store   (never the reverse)
 ```
 
 `strategy.py` sits *above* `analysis.py`: it consumes a finished `AnalysisResult` and never
@@ -237,7 +258,32 @@ These exist because a wrong number here costs the user money, not just credibili
    unreadable and invite misinterpretation by orders of magnitude.
 8. **An empty candidate list is a valid answer.** Never force a suggestion.
 
-### 4.5 Robustness
+### 4.5 Web layer (`web/`)
+
+1. **Pages read the store; they never fetch.** Fetching is 1.34 s and 13 MB; the analytics are
+   0.49 s. A page load that fetched would make the server an abusive scraper under light use.
+   Only `actions.refresh` touches a provider, and it is rate limited per symbol.
+2. **No password ⇒ loopback only.** `build_app` raises if `host` is non-loopback without a
+   password hash. This is the guardrail against the most likely deployment mistake; do not
+   downgrade it to a warning.
+3. **Every state-changing route requires session + CSRF.** Both are router-level dependencies so
+   a new route cannot silently omit them.
+4. **Client-supplied market assumptions are validated server-side** through `MarketConfig`. They
+   change every number on the page; an unvalidated rate would silently produce exposures wrong by
+   orders of magnitude.
+5. **The disclosures must survive the port.** The strategy page and API must always carry the
+   disclaimer, `risks`, and `invalidation`; the symbol page must always show row accounting; the
+   footer must always state the sign convention. Tested — a UI that shows only the pretty numbers
+   is a regression, not a redesign.
+6. **The CSP forbids remote scripts.** That is why assets are vendored. Do not add a CDN origin.
+7. **Units travel with the data.** Every series payload carries a `unit` string. GEX per 1% move,
+   VEX per vol point and CHEX per day look interchangeable and are not.
+8. **Blocking work goes through `run_in_threadpool`.** A 0.49 s synchronous analysis on the event
+   loop stalls every concurrent request including the SSE heartbeat.
+9. **One uvicorn worker.** The refresh rate limiter is in-process; N workers means N times the
+   upstream traffic.
+
+### 4.6 Robustness
 
 - Greeks return `0.0`, never `NaN`, on degenerate input.
 - A provider failure falls back; an **auth** failure does not (a wrong API key must be loud, not silently replaced by free delayed data).
@@ -293,6 +339,18 @@ Do not touch any analytics module.
 7. Add tests: a gating test proving it does **not** appear in the wrong regime, and a risk-metric
    test if its payoff shape is new (especially if it can be unbounded).
 8. Document it in the README's archetype table.
+
+### Add a web page or endpoint
+
+1. JSON goes in `routes/api.py`, HTML in `routes/pages.py`, writes in `routes/actions.py`. The
+   routers already declare `require_session` (and `require_csrf` for actions) — keep it that way
+   rather than adding per-route guards that are easy to forget.
+2. Read data through `AnalysisService`, never by calling `fetch_snapshot` from a route.
+3. Chart data belongs in `series.py` as a builder returning plain JSON-safe dicts **including a
+   `unit` string**, so it is testable without HTTP.
+4. Validate every query parameter with `Query(..., ge=, le=)`. Reject rather than clamp.
+5. Add a test in `tests/test_web.py`: at minimum the happy path, a rejected bad input, and — for
+   anything rendering strategy output — that the disclaimer and risks are present.
 
 ### Add a metric
 
@@ -388,6 +446,10 @@ Before declaring any change complete:
 - [ ] User-facing changes are in `README.md` (commands, config table, chart guide, troubleshooting as applicable).
 - [ ] Contract or convention changes are in this file.
 - [ ] New config keys are in `config.example.yaml` with a comment, and in the README's configuration table.
+- [ ] Structural changes (a new module, a changed data path) are reflected in
+      `scripts/generate_architecture.py` and the diagram regenerated with `make diagram`.
+- [ ] A new runtime dependency is added to `pyproject.toml` **and** pinned in
+      `requirements.txt`; a new dev tool goes in `requirements-dev.txt`.
 - [ ] New secrets are in `.env.example`, never in `config.example.yaml`.
 - [ ] Ran it against live data at least once (`dealerflow analyze SPX`, and `dealerflow strategy SPX` if strategy code changed) and sanity-checked the magnitudes.
 - [ ] Nothing added to the default dependency set unless genuinely required — optional features go in extras and degrade gracefully when absent.
@@ -416,6 +478,11 @@ Check here before "fixing" any of these.
 | `strategy` proposes nothing | No archetype's flow conditions were met, or no liquid strikes cleared the gates. A forced suggestion would be worse. |
 | The call credit spread ranks below the put credit spread on identical conditions | The counter-flow discount: a bearish structure in a positive-bias regime is discounted, and says so in its notes. |
 | Structure `charm_shares_per_day` rounds to 0.0 | Honest for a single spread — charm exposure at one-contract scale genuinely is near zero. |
+| Web app shows stale data | By design: it reads the store. The watch loop or an explicit Refresh updates it. |
+| First `serve` run downloads files | One-time asset vendoring so the CSP can forbid remote scripts. |
+| `TestClient` fails with "no current event loop" | Python 3.9 + `asyncio.run` clearing the thread's loop. Use `run_async` in tests/test_web.py. |
+| The diagram looks out of date | It is generated. Run `make diagram`; do not hand-edit `docs/`. |
+| `requirements.txt` differs from `pyproject.toml` | Intentional: pyproject declares ranges, requirements pins the tested versions. |
 | `watch` appears to do nothing | Outside market hours with `market_hours_only: true`. Use `--force`. |
 | NYSE open on Fri 2021-12-31 despite Jan 1 falling on a Saturday | Correct. The exchange does not apply the federal weekend-observance rule across a year boundary. Test pins it. |
 | April 2025 SPX expiry is Thursday the 17th | Correct. The third Friday (Apr 18) was Good Friday, so expiration rolls back a business day. |

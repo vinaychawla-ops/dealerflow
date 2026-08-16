@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ symbol }} strategy · dealerflow{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ symbol }} <span class="muted">candidate expressions</span></h1>
+    <p class="muted">{{ result.regime.cycle.narrative() }}</p>
+  </div>
+  <select class="symbol-switch" onchange="location.href='/strategy/' + this.value">
+    {% for s in watchlist %}<option value="{{ s }}" {{ 'selected' if s == symbol }}>{{ s }}</option>{% endfor %}
+  </select>
+</section>
+
+<section class="banner banner-danger">
+  <strong>Read this.</strong> {{ disclaimer }}
+</section>
+
+<section class="card">
+  <form class="controls" hx-get="/strategy/{{ symbol }}" hx-target="#candidates"
+        hx-swap="innerHTML" hx-trigger="change, submit">
+    <label class="ctl">Target DTE
+      <input type="number" name="dte" value="{{ dte }}" min="1" max="365" step="1"></label>
+    <label class="ctl">Wing width %
+      <input type="number" name="width" value="{{ width }}" min="0.1" max="25" step="0.1"></label>
+    <label class="ctl">Min open interest
+      <input type="number" name="min_oi" value="{{ min_oi|round|int }}" min="0" step="50"></label>
+    <label class="ctl">Min DTE
+      <input type="number" name="min_dte" value="{{ min_dte }}" min="0" max="365" step="1"></label>
+    <button class="small-btn" type="submit">Rebuild</button>
+  </form>
+</section>
+
+<div id="candidates">
+  {% include "partials/strategy_list.html" %}
+</div>
+{% endblock %}

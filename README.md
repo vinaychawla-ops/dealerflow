@@ -6,7 +6,7 @@ Options dealers are delta-neutral by mandate, not by choice. When time passes or
 
 `dealerflow` quantifies those flows from a live option chain, tells you where the structural levels are, projects the flow forward day by day, and monitors it on a schedule with alerts.
 
-It runs entirely on your machine. The default data feed is **free and needs no API key**.
+Use it three ways: a **CLI**, a **Python library**, or an **interactive web app** you can run locally and deploy to a VPS. It runs entirely on your own machine or server. The default data feed is **free and needs no API key**.
 
 ```
 $ dealerflow analyze SPX
@@ -49,11 +49,13 @@ Term structure  contango (+1.16 vol pts front-to-second), VIX 14.25
 ## Table of contents
 
 - [What this actually measures](#what-this-actually-measures)
+- [System architecture](#system-architecture)
 - [Install](#install)
-- [First run](#first-run)
+- [Walkthrough: your first hour](#walkthrough-your-first-hour)
 - [VS Code setup](#vs-code-setup)
 - [The concepts, briefly](#the-concepts-briefly)
 - [Commands](#commands)
+- [Web application](#web-application)
 - [Strategy expressions](#strategy-expressions)
 - [Reading the charts](#reading-the-charts)
 - [Configuration reference](#configuration-reference)
@@ -65,6 +67,7 @@ Term structure  contango (+1.16 vol pts front-to-second), VIX 14.25
 - [What this cannot tell you](#what-this-cannot-tell-you)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [Project layout](#project-layout)
 
 ---
 
@@ -88,6 +91,49 @@ Then it derives:
 - **Expiration-cycle position** — days to VIX expiration and SPX OpEx, computed from the exchange rules, plus explicit detection of the **post-OpEx flow vacuum**.
 - **A regime read** — five independent signals (gamma, vanna, charm, term structure, cycle) combined into a named regime with a plain-English narrative, each signal shown separately so you can disagree with any of them.
 - **Candidate strategy expressions** — concrete structures built from real, liquid strikes whose payoff profile matches the mechanics, with full risk arithmetic and explicit invalidation triggers. See [Strategy expressions](#strategy-expressions). *Not advice, and deliberately no position sizing.*
+
+---
+
+## System architecture
+
+![dealerflow system architecture](docs/architecture.png)
+
+The diagram ships in three formats in **`docs/`**, all generated from one model:
+
+| File | Use it for |
+| --- | --- |
+| **`docs/architecture.vsdx`** | **Visio.** Real editable shapes — move, restyle, extend, or drop into a deck |
+| `docs/architecture.svg` | Any browser; Visio can also import it (File ▸ Open ▸ SVG) |
+| `docs/architecture.png` | Pasting into slides, chat, or docs |
+
+Regenerate after a change — the node and edge lists in the script are the single source of
+truth, so the picture never silently drifts from the code:
+
+```bash
+python scripts/generate_architecture.py           # writes all three into docs/
+python scripts/generate_architecture.py --check   # validate the .vsdx package only
+```
+
+### How to read it
+
+Data flows top to bottom. **Blue arrows are the primary path.**
+
+1. **External data** → five interchangeable sources. CBOE is the default and needs no key.
+2. **Providers** try each in order; the first success wins *whole*. Chains are never merged
+   across feeds, and every snapshot is tagged with the source it came from.
+3. **Storage** persists every fetch *before* analytics run. This is what makes day-over-day
+   open-interest deltas and point-in-time replay possible.
+4. **Analytics core** — pure, deterministic functions. Greeks feed exposures, which feed levels
+   and flow projections; the calendar and term structure feed the regime read, which feeds
+   strategy candidates.
+5. **Orchestration** (`analysis.py`) wires the pipeline into one `AnalysisResult`.
+6. **Interfaces** — the CLI, the scheduled `watch` loop, the web app, or your own code.
+7. **Outputs** — charts, reports, alerts, and the browser UI.
+8. **Deployment** — nginx terminates TLS in front of the `web` and `watch` containers.
+
+The single most important relationship on the page: **`watch` writes the store; `web` reads
+it.** Page loads never hit a provider. That is why the app stays fast under multiple tabs and
+why it cannot become an accidental scraper.
 
 ---
 
@@ -121,8 +167,24 @@ uv pip install -e ".[dev]"
 
 ```bash
 make install        # creates .venv and installs with dev tools
-make install-all    # ...plus every optional extra
+make install-all    # ...plus every optional extra and the web assets
 ```
+
+### Option D — pinned requirements files
+
+For a reproducible install without the package extras — this is what the Docker image and CI
+effectively pin to:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt          # core analytics + web app
+pip install -r requirements-dev.txt      # ...plus pytest, ruff, mypy
+pip install -e . --no-deps               # then the package itself
+```
+
+`requirements.txt` holds the **exact versions this build was tested against** (516 tests, ruff
+clean, mypy strict clean). `pyproject.toml` remains the source of truth for supported *ranges*;
+the requirements files are the lock.
 
 ### Optional extras
 
@@ -130,7 +192,7 @@ make install-all    # ...plus every optional extra
 | --- | --- | --- |
 | `parquet` | `pip install -e ".[parquet]"` | Columnar mirror of every stored chain — much faster bulk loading for research |
 | `yfinance` | `pip install -e ".[yfinance]"` | Fallback chain provider + daily price history |
-| `dashboard` | `pip install -e ".[dashboard]"` | Local read-only web dashboard (`dealerflow serve`) |
+| `web` | `pip install -e ".[web]"` | Interactive web application (`dealerflow serve`) |
 | `dev` | `pip install -e ".[dev]"` | pytest, ruff, mypy |
 | `all` | `pip install -e ".[all]"` | Everything |
 
@@ -143,33 +205,164 @@ dealerflow calendar          # needs no market data at all
 
 ---
 
-## First run
+## Walkthrough: your first hour
+
+Follow this end to end and you will have a populated store, a full read on SPX, candidate
+structures, and a live web UI. Every output below is real.
+
+### 1 · Verify the install (no market data needed)
 
 ```bash
-# 1. Copy the config templates (both optional — defaults work)
-cp config.example.yaml config.yaml
-cp alerts.example.yaml alerts.yaml
-cp .env.example .env          # only needed for paid feeds or alert webhooks
-
-# 2. Where are we in the expiration cycle?
+dealerflow --version
 dealerflow calendar
-
-# 3. Full read on the S&P 500 index
-dealerflow analyze SPX
-
-# 4. Same thing for SPY and QQQ
-dealerflow analyze SPY
-dealerflow analyze QQQ
-
-# 5. Write a self-contained HTML report with charts embedded
-dealerflow report SPX --format html
 ```
 
-Charts land in `output/`, the snapshot database in `data/dealerflow.db`. Both are gitignored.
+```
+╭───────────────── cycle position ─────────────────╮
+│ Saturday 15 August 2026                          │
+│ phase: pre_vixpiration                           │
+│                                                  │
+│ 4 calendar days before Aug 19 VIX expiration,    │
+│ 6 before Aug 21 SPX OpEx. Open interest is still │
+│ concentrated in the expiring cycle, so charm and │
+│ vanna flow is building rather than fading.       │
+╰──────────────────────────────────────────────────╯
+┏━━━━━━━━━━━━┳━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━┓
+┃ Date       ┃ Day ┃ Event                         ┃  In ┃
+┡━━━━━━━━━━━━╇━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━┩
+│ 2026-08-19 │ Wed │ VIX expiration (Aug 2026)     │  4d │
+│ 2026-08-21 │ Fri │ SPX monthly OpEx (Aug 2026)   │  6d │
+│ 2026-09-16 │ Wed │ VIX expiration (Sep 2026)     │ 32d │
+│ 2026-09-18 │ Fri │ SPX quarterly OpEx (Sep 2026) │ 34d │
+└────────────┴─────┴───────────────────────────────┴─────┘
+```
 
-> **Use `SPX`, not `SPY`, for the cleanest read.** The structural hedging book — institutional put protection, call overwriting, structured-product flow — lives in SPX index options. SPY is retail- and ETF-heavier, and its notional is ~1/10th the size. Both work; SPX is the signal.
+If that works, the install is sound — this command touches no network at all.
 
----
+### 2 · Set up your config (optional; defaults work)
+
+```bash
+cp config.example.yaml config.yaml
+cp alerts.example.yaml alerts.yaml
+cp .env.example .env            # only needed for paid feeds or alert webhooks
+```
+
+Then check what the program actually resolved, with secrets masked:
+
+```bash
+dealerflow show-config
+```
+
+### 3 · Your first analysis
+
+```bash
+dealerflow analyze SPX
+```
+
+Read the output in this order:
+
+1. **The panel** — regime, flow bias, conviction, and where you are in the expiration cycle.
+2. **Net exposures** — GEX per 1% move, VEX per vol point, CHEX per day. Watch the units.
+3. **Structural levels** — is spot above or below zero gamma? How far to the walls?
+4. **The projections** — charm flow over the next 10 days, and the vanna ladder.
+5. **Signals** — the five components, so you can disagree with any one of them.
+6. **The last line** — row accounting. Always read it:
+
+```
+rows: 30,042 fetched → 10,200 used (−16,108 outside window, −2,976 no OI, −78 no IV)
+```
+
+If "used" is a small fraction of "fetched" for reasons other than your DTE and strike window,
+the numbers above it are thin. Charts land in `output/`.
+
+### 4 · Stress-test the biggest assumption
+
+Dealer positioning is inferred, not observed. Run the same analysis under the opposite
+convention:
+
+```bash
+DEALERFLOW_MARKET__DEALER_CONVENTION=inverted dealerflow analyze SPX --no-charts
+```
+
+If your read survives the flip, it rests on something other than the assumption. If it inverts
+completely, you have learned exactly how much of it was assumed rather than measured. Do this
+early — it calibrates how much weight the rest deserves.
+
+### 5 · Project the mechanical flow
+
+```bash
+dealerflow charm-decay SPX --days 12
+dealerflow vanna-scenarios SPX --adv 4e11
+```
+
+The charm table has three things worth reading: flow **declining** as contracts expire (that is
+the flow vacuum forming), **settlement runoff in its own column** (a settlement mechanic, not
+decay — excluded from the totals), and **faded non-trading days** whose decay is re-hedged on
+the next session.
+
+### 6 · Candidate structures
+
+```bash
+dealerflow strategy SPX
+```
+
+```
+1. Put credit spread 7,500/7,345  bullish  alignment 100%
+   net credit $1,435 · max loss $14,065 · capital at risk $14,065 · ~81% OTM
+2. Long calendar 7,790C Sep 18/Oct 16 neutral alignment 85%
+3. Iron condor 7,345/7,500 — 7,900/8,060 neutral alignment 68%
+4. Call credit spread 7,900/8,060 bearish alignment 55%   ← discounted: fights the flow bias
+```
+
+Each candidate carries its thesis, what supports it, its risks, and **"thesis is void if…"**
+triggers. Read those before the headline numbers. Note this is not advice and does no position
+sizing — it reports capital at risk per structure and leaves the sizing arithmetic to you.
+
+### 7 · Start collecting history
+
+One snapshot is a reading; many are a trend. Start the collector:
+
+```bash
+dealerflow watch                 # runs on a schedule during market hours
+dealerflow watch --once --force  # or a single pass right now, any time of day
+```
+
+After a second session you can ask questions no single fetch can answer:
+
+```bash
+dealerflow history SPX --chart   # how the zero-gamma level has migrated
+dealerflow oi-change SPX         # what customers actually added or closed
+```
+
+### 8 · Open the web app
+
+```bash
+dealerflow vendor-assets    # one-time: download the front-end libraries
+dealerflow serve --open     # → http://localhost:8765
+```
+
+Hover any bar to read the exact exposure with its unit, switch between GEX/VEX/CHEX/DEX, filter
+by expiry, and use **Flip convention** to re-run the whole analysis under the opposite
+assumption in one click. Leave `dealerflow watch` running in another terminal and the pages
+update themselves as new snapshots land.
+
+### 9 · Share a result
+
+```bash
+dealerflow report SPX --format html    # one self-contained file, charts embedded
+```
+
+### Where things end up
+
+| Path | What |
+| --- | --- |
+| `data/dealerflow.db` | The snapshot store (SQLite). Back this up |
+| `data/parquet/` | Optional columnar mirror for research |
+| `output/*.png` | Charts |
+| `output/*.html` · `*.md` | Reports |
+| `output/alerts.jsonl` | Alert audit trail |
+
+All gitignored.
 
 ## VS Code setup
 
@@ -366,6 +559,17 @@ dealerflow report SPX --format markdown    # diff-friendly, good for a trade jou
 dealerflow report SPX --format json        # for downstream tooling
 ```
 
+### `serve`, `hash-password`, `vendor-assets`
+
+```bash
+dealerflow serve --open              # interactive web app at localhost:8765
+dealerflow serve --host 0.0.0.0      # refuses without a password hash — by design
+dealerflow hash-password             # generate credentials for the web app
+dealerflow vendor-assets             # download the front-end libraries locally
+```
+
+See [Web application](#web-application).
+
 ### Housekeeping
 
 ```bash
@@ -377,6 +581,102 @@ dealerflow serve               # local read-only dashboard (needs the dashboard 
 ```
 
 ---
+
+## Web application
+
+```bash
+pip install -e ".[web]"
+dealerflow vendor-assets     # one-time: download the front-end libraries
+dealerflow serve --open
+```
+
+Opens at `http://localhost:8765`. Server-rendered HTML with HTMX and ECharts — **no build step,
+no `node_modules`, no bundler**. The JavaScript libraries are vendored into your own static
+directory so the content-security-policy can forbid remote script origins entirely.
+
+### Pages
+
+| Page | What it is for |
+| --- | --- |
+| **Overview** | One card per watchlist symbol: regime, exposures, levels, cycle position |
+| **Flow** | Interactive exposure profile (hover a bar, read the number), charm projection, vanna ladder, term structure, and the five signals |
+| **Strategy** | Candidate structures with full risk arithmetic, payoff diagrams, and invalidation triggers |
+| **History** | Spot against the migrating zero-gamma level and walls, with net GEX beneath |
+| **Calendar** | Expiration cycle. Works with an empty store |
+| **Settings** | Effective config (secrets masked), store stats, and session assumptions |
+
+### The architecture decision that matters
+
+**The web app reads from the snapshot store; it does not fetch on page load.**
+
+Measured on a live SPX chain: fetching is **1.34 s and ~13 MB**, while recomputing the analytics
+is **0.49 s** and the resulting JSON is **6 KB**. If every page load fetched, three open tabs
+would mean three 13 MB pulls of identical delayed data — and a handful of users would turn your
+server into an abusive scraper against a free CDN.
+
+So the responsibilities split cleanly:
+
+- `dealerflow watch` is the **ingester** — it fetches on a schedule and writes the store
+- the web app is a **reader** — fast, deterministic, cached per `(symbol, snapshot_id, assumptions)`
+- **Refresh** is an explicit, rate-limited action, not a side effect of navigating
+
+Run them together:
+
+```bash
+dealerflow watch &        # collector
+dealerflow serve          # UI
+```
+
+### Interactive features the CLI cannot offer
+
+- **Hover any bar** to read the exact exposure with its unit (`$bn / 1%`, `$bn / vol pt`, `$bn / day`)
+- **Switch metric** between GEX / VEX / CHEX / DEX without refetching
+- **Filter by expiry** to see which expiration carries the risk
+- **Flip the dealer convention** with one button — the single most useful control in the app. It
+  re-runs the entire analysis under the opposite assumption. If a read survives the flip it rests
+  on something other than the assumption; if it inverts, you have learned exactly how much was
+  assumed rather than measured
+- **Live updates** — the page refreshes itself when the watch loop stores a new snapshot (SSE)
+- **Session assumptions** — override rate, dividend yield, DTE and strike window for your session
+  only, validated server-side against the same bounds as the config file
+
+### Security
+
+Off by default for local use; mandatory before exposure.
+
+```bash
+dealerflow hash-password    # prints DEALERFLOW_WEB__PASSWORD_HASH and a SECRET_KEY
+```
+
+Without a password hash the app runs in **open mode** and **refuses to bind to anything but
+loopback**. That refusal is the guardrail against the most likely deployment mistake: copying the
+local command onto a public server.
+
+With a password set you get scrypt hashing (stdlib, no crypto dependency), signed session
+cookies, CSRF on every state-changing request, per-IP login throttling with exponential backoff,
+a strict CSP with no inline scripts, and rate-limited refresh so the app cannot hammer the
+upstream feed.
+
+### Deploying to a VPS
+
+```bash
+cp deploy/.env.example .env      # add the password hash and secret key
+docker compose up -d --build
+```
+
+Three containers: **web**, **watch**, and **nginx** for TLS. See **[DEPLOY.md](DEPLOY.md)** for
+the full runbook — certificates, backups, hardening, and a troubleshooting table.
+
+### JSON API
+
+Every chart is backed by an endpoint, so the app doubles as a local API:
+
+```bash
+curl -s localhost:8765/api/analysis/SPX | jq .regime
+curl -s "localhost:8765/api/series/exposure/SPX?metric=vex&window=0.05" | jq
+curl -s "localhost:8765/api/strategies/SPX?dte=30" | jq '.candidates[].name'
+curl -s localhost:8765/api/calendar | jq .cycle.phase
+```
 
 ## Strategy expressions
 
@@ -877,6 +1177,10 @@ a trade for you.
 | `strategy` returns "No candidate structures" | No archetype's flow conditions were met, or no liquid strikes. Try `--min-oi 0`, a different `--dte`, or check the regime with `analyze` |
 | No calendar among the candidates | Needs a back month ~30 days beyond the front expiry and a real decay differential. The CLI widens `max_dte` automatically; in library use set `market.max_dte = config.required_chain_days()` |
 | A candidate shows `max loss UNBOUNDED` | Correct and deliberate — the profile is still descending at the window edge. Not clipped to look finite |
+| Web UI charts are blank | Assets not vendored. Run `dealerflow vendor-assets` |
+| `refusing to serve on 0.0.0.0 without authentication` | Working as intended. Run `dealerflow hash-password` and set `DEALERFLOW_WEB__PASSWORD_HASH` |
+| Web login redirects back to login | `secure_cookies: true` without HTTPS, so the cookie is never sent. Fix TLS or set it false |
+| Web pages show "No stored snapshot" | The web app reads the store rather than fetching. Run `dealerflow watch` or click Refresh |
 | `pyarrow not installed` in logs | Harmless. The Parquet mirror is optional; SQLite is authoritative. `pip install -e ".[parquet]"` to enable |
 | `watch` does nothing | Outside market hours with `market_hours_only: true`. Use `--force` to test |
 | Timezone looks wrong | The system tz database may be missing. There is a built-in US/Eastern fallback; verify with `dealerflow calendar` |
@@ -910,6 +1214,12 @@ What the tests actually pin down:
 - Charm flow is asserted to stay the same order of magnitude on an expiration day, guarding the settlement-runoff separation.
 - Snapshot round-trips must recompute to bit-identical analytics, which is what makes replay trustworthy.
 
+Regenerate the architecture diagram after any structural change:
+
+```bash
+python scripts/generate_architecture.py
+```
+
 See **[AGENTS.md](AGENTS.md)** for module contracts, sign conventions, extension recipes (adding a provider, an alert kind, a metric), the data-integrity rules, and the definition-of-done checklist.
 
 ---
@@ -939,7 +1249,15 @@ dealerflow/
 │   ├── dashboard.py       Optional local read-only web view
 │   ├── config.py          Layered, validated settings
 │   └── cli.py             Typer CLI
-├── tests/                 440+ tests, fully offline
+├── docs/                  architecture diagram: .vsdx (Visio) · .svg · .png
+├── scripts/
+│   └── generate_architecture.py   regenerates all three diagram formats
+├── requirements.txt       pinned runtime deps (core + web)
+├── requirements-dev.txt   ...plus pytest, ruff, mypy
+├── deploy/                nginx config, backup script, deployment env template
+├── Dockerfile · compose.yml
+├── DEPLOY.md              VPS runbook
+├── tests/                 500+ tests, fully offline
 ├── .vscode/               Interpreter, debug configs, tasks
 ├── config.example.yaml    Fully commented
 ├── alerts.example.yaml    Fully commented

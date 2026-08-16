@@ -1083,24 +1083,143 @@ def check_rules() -> None:
 
 @app.command()
 def serve(
-    host: str = typer.Option("127.0.0.1", "--host", help="Bind address."),
-    port: int = typer.Option(8765, "--port", help="Port."),
+    host: str = typer.Option(
+        "127.0.0.1", "--host", help="Bind address. Use 0.0.0.0 in a container."
+    ),
+    port: int = typer.Option(8765, "--port", "-p", help="Port to listen on."),
+    reload: bool = typer.Option(
+        False, "--reload", help="Auto-reload on code changes (development)."
+    ),
+    open_browser: bool = typer.Option(
+        False, "--open", help="Open a browser once the server is up."
+    ),
 ) -> None:
-    """Serve a local read-only dashboard of the latest stored analyses (optional extra)."""
+    """Run the interactive web application.
+
+    Reads from the snapshot store rather than fetching per page load, so run ``dealerflow watch``
+    alongside it (or use the in-app Refresh button) to keep the data current.
+
+    Without a configured password the app runs in OPEN MODE and refuses to bind to anything but
+    loopback. Set one with ``dealerflow hash-password`` before exposing it.
+    """
     try:
-        from .dashboard import run_server
+        import uvicorn
     except ImportError:
         _fail(
-            RuntimeError("the dashboard extra is not installed"),
-            "pip install 'dealerflow[dashboard]'",
+            RuntimeError("the web extra is not installed"),
+            "pip install 'dealerflow[web]'",
         )
         return
 
+    from .web.app import build_app
+    from .web.vendor import assets_present, vendor_assets
+
     try:
         settings = _settings()
-        run_server(settings, host=host, port=port)
+        settings.ensure_directories()
+
+        # The UI cannot draw a chart without its vendored libraries. Fetching them on first run
+        # is friendlier than failing with a blank page, and it only ever happens once.
+        if not assets_present():
+            console.print("[dim]first run: downloading front-end assets…[/dim]")
+            try:
+                vendor_assets()
+            except DealerflowError as exc:
+                console.print(f"[yellow]warning:[/yellow] {exc}")
+                console.print("[dim]the app will start, but charts will be unavailable[/dim]")
+
+        application = build_app(settings, host=host)
     except DealerflowError as exc:
         _fail(exc)
+        return
+
+    url = f"http://{'localhost' if host in ('0.0.0.0', '127.0.0.1') else host}:{port}"
+    console.print(f"\n[bold cyan]dealerflow[/bold cyan] → {url}")
+    if application.state.open_mode:
+        console.print("[yellow]open mode — no password set. Do not expose this port.[/yellow]")
+    console.print("[dim]Ctrl-C to stop[/dim]\n")
+
+    if open_browser:
+        import threading
+        import webbrowser
+
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+
+    if reload:
+        # Reload needs an import string rather than an instance, so config comes from the
+        # environment in that mode.
+        uvicorn.run(
+            "dealerflow.web.app:create_app",
+            factory=True,
+            host=host,
+            port=port,
+            reload=True,
+            log_level="warning",
+        )
+    else:
+        uvicorn.run(application, host=host, port=port, log_level="warning")
+
+
+@app.command("hash-password")
+def hash_password_cmd(
+    password: Optional[str] = typer.Option(
+        None,
+        "--password",
+        help="Password to hash. Omit to be prompted (which keeps it out of your shell history).",
+    ),
+) -> None:
+    """Generate a password hash for the web application.
+
+    Put the output in ``DEALERFLOW_WEB__PASSWORD_HASH`` (preferred) or ``web.password_hash`` in
+    config.yaml. The plaintext is never stored anywhere.
+    """
+    from .web.security import hash_password
+
+    if password is None:
+        password = typer.prompt("Password", hide_input=True, confirmation_prompt=True)
+    if len(password) < 8:
+        _fail(ValueError("use at least 8 characters"))
+        return
+
+    digest = hash_password(password)
+    console.print("\n[bold]Password hash generated.[/bold] Add it to your environment:\n")
+    console.print(f"  [cyan]DEALERFLOW_WEB__PASSWORD_HASH[/cyan]='{digest}'\n")
+    console.print(
+        "[dim]Also set DEALERFLOW_WEB__SECRET_KEY to a long random string so sessions survive "
+        "restarts:[/dim]"
+    )
+    console.print(f"  [cyan]DEALERFLOW_WEB__SECRET_KEY[/cyan]='{_random_secret()}'\n")
+
+
+@app.command("vendor-assets")
+def vendor_assets_cmd(
+    force: bool = typer.Option(False, "--force", help="Re-download even if files exist."),
+) -> None:
+    """Download the web UI's JavaScript libraries so they are served from your own origin.
+
+    Keeps the content security policy strict (no remote script origins) and lets the UI work
+    offline. Run once after install; the Docker image does this at build time.
+    """
+    from .web.vendor import ASSETS, vendor_assets
+
+    try:
+        written = vendor_assets(force=force)
+    except DealerflowError as exc:
+        _fail(exc)
+        return
+
+    if not written:
+        console.print("[green]✓[/green] assets already vendored (use --force to re-download)")
+        return
+    for path in written:
+        console.print(f"  [green]✓[/green] {path.name}")
+    console.print(f"\n[dim]{len(ASSETS)} asset(s) in {written[0].parent}[/dim]")
+
+
+def _random_secret() -> str:
+    import secrets
+
+    return secrets.token_urlsafe(48)
 
 
 if __name__ == "__main__":  # pragma: no cover

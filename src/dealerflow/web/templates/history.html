@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ symbol }} history · dealerflow{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ symbol }} <span class="muted">history</span></h1>
+    <p class="muted">
+      How spot has moved against the structural levels, and whether the exposures are building
+      or bleeding off. Watching the zero-gamma level migrate toward or away from spot over a
+      cycle is more informative than any single reading.
+    </p>
+  </div>
+  <select class="symbol-switch" onchange="location.href='/history/' + this.value">
+    {% for s in watchlist %}<option value="{{ s }}" {{ 'selected' if s == symbol }}>{{ s }}</option>{% endfor %}
+  </select>
+</section>
+
+{% if not records %}
+<section class="card">
+  <h2>No history yet</h2>
+  <p>History accumulates as snapshots are stored. Run <code>dealerflow watch</code> and come back
+     after a few ticks — one snapshot is a reading, many are a trend.</p>
+</section>
+{% else %}
+<section class="card">
+  <div id="chart-history" class="chart chart-tall" data-symbol="{{ symbol }}" data-limit="{{ limit }}"></div>
+  <p class="muted small">{{ records|length }} snapshots</p>
+</section>
+{% endif %}
+{% endblock %}

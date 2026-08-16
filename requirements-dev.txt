@@ -1,0 +1,16 @@
+# dealerflow — development dependencies
+#
+#   pip install -r requirements-dev.txt
+#
+# Includes the runtime requirements, then the toolchain the CI gate runs:
+#   ruff check src tests   ·   ruff format --check   ·   mypy   ·   pytest
+
+-r requirements.txt
+
+
+pytest==8.4.2
+pytest-cov==7.1.0
+ruff==0.16.3              # lint + format
+mypy==1.19.1              # strict type checking
+types-PyYAML==6.0.12.20250915
+pandas-stubs==2.2.2.240807

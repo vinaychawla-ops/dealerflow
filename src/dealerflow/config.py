@@ -154,6 +154,57 @@ class OutputConfig(BaseModel):
         return v
 
 
+class WebConfig(BaseModel):
+    """Settings for the web application (``dealerflow serve``).
+
+    Secrets belong in the environment, never in ``config.yaml``:
+    ``DEALERFLOW_WEB__PASSWORD_HASH`` and ``DEALERFLOW_WEB__SECRET_KEY``.
+    """
+
+    password_hash: Optional[str] = Field(
+        None,
+        description="scrypt hash from `dealerflow hash-password`. When unset the app runs in "
+        "OPEN MODE and refuses to bind to anything but loopback.",
+    )
+    secret_key: Optional[str] = Field(
+        None,
+        description="Key used to sign session cookies. Unset means a random key per start, "
+        "which invalidates sessions on restart. Required for a real deployment.",
+    )
+    secure_cookies: bool = Field(
+        False,
+        description="Mark the session cookie Secure (HTTPS only). Set true behind TLS; leave "
+        "false for plain-HTTP local use or the cookie will never be sent.",
+    )
+    session_max_age_seconds: int = Field(
+        604800, description="Session lifetime in seconds. Default one week."
+    )
+    refresh_max_per_window: int = Field(
+        3,
+        description="Manual provider refreshes allowed per window, per symbol. This protects "
+        "the upstream feed from being hammered by your server, not the server itself.",
+    )
+    refresh_window_seconds: float = Field(
+        300.0, description="Window for the refresh rate limit, in seconds."
+    )
+    enable_api_docs: bool = Field(
+        False,
+        description="Expose /api/docs. Off by default: it is an unnecessary surface on a "
+        "public host.",
+    )
+    default_symbol: Optional[str] = Field(
+        None,
+        description="Symbol the overview links to first. Defaults to the first watchlist entry.",
+    )
+
+    @field_validator("session_max_age_seconds")
+    @classmethod
+    def _positive_session(cls, v: int) -> int:
+        if v < 60:
+            raise ValueError("session_max_age_seconds must be at least 60")
+        return v
+
+
 class Settings(BaseSettings):
     """Top-level configuration object.
 
@@ -215,6 +266,7 @@ class Settings(BaseSettings):
     # cannot see that every field on these models has a default and the class is therefore
     # a valid zero-argument factory.
     market: MarketConfig = Field(default_factory=MarketConfig)  # type: ignore[arg-type]
+    web: WebConfig = Field(default_factory=WebConfig)  # type: ignore[arg-type]
     watch: WatchConfig = Field(default_factory=WatchConfig)  # type: ignore[arg-type]
     output: OutputConfig = Field(default_factory=OutputConfig)  # type: ignore[arg-type]
 
