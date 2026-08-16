@@ -1,0 +1,207 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "serve (web app)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "serve",
+        "--open"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "serve (auto-reload)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "serve",
+        "--reload"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "analyze SPX",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "analyze",
+        "SPX"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "analyze <prompt for symbol>",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "analyze",
+        "${input:symbol}"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "analyze SPX (offline fixture)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "analyze",
+        "SPY",
+        "--provider",
+        "fixture",
+        "--no-charts"
+      ],
+      "env": {
+        "DEALERFLOW_FIXTURE_PATH": "${workspaceFolder}/tests/fixtures/cboe_spy.json",
+        "DEALERFLOW_MARKET__MAX_DTE": "null"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "charm-decay SPX",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "charm-decay",
+        "SPX",
+        "--days",
+        "12"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "vanna-scenarios SPX",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "vanna-scenarios",
+        "SPX"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "strategy SPX",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "strategy",
+        "SPX"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "calendar",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "calendar",
+        "--months",
+        "4"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "watch (single pass, ignores market hours)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "watch",
+        "--once",
+        "--force"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "watch (continuous loop)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "watch"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "report SPX (html)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "dealerflow",
+      "args": [
+        "report",
+        "SPX",
+        "--format",
+        "html"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "pytest: all tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "-v",
+        "tests"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "pytest: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "-v",
+        "${file}"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "symbol",
+      "type": "promptString",
+      "description": "Underlying ticker",
+      "default": "SPX"
+    }
+  ]
+}

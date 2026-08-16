@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Overview · dealerflow{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="muted">{{ cycle.narrative() }}</p>
+  </div>
+  <div class="muted small right">
+    {{ "{:,}".format(stats.snapshots) }} snapshots · {{ stats.size_mb }} MB
+  </div>
+</section>
+
+<div id="overview-cards" hx-get="/partials/overview-cards" hx-trigger="df:snapshot from:body"
+     hx-swap="outerHTML">
+  {% include "partials/overview_cards.html" %}
+</div>
+{% endblock %}

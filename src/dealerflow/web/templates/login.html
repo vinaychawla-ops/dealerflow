@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sign in · dealerflow</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="centered">
+  <form class="card login" method="post" action="/login">
+    <h1>dealerflow</h1>
+    <p class="muted small">Dealer hedging-flow monitor</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password"
+           autofocus required>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+</body>
+</html>

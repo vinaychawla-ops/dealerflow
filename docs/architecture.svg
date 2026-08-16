@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1728.0" height="1305.6" viewBox="0 0 1728.0 1305.6" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7488"/></marker>
+  <marker id="arrow-strong" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4da3ff"/></marker>
+</defs>
+<rect width="1728.0" height="1305.6" fill="#0b0d12"/>
+<text x="52.8" y="65.28" fill="#e6e6e6" font-size="30" font-weight="700" letter-spacing="-0.5">dealerflow — system architecture</text>
+<text x="55.68" y="96.0" fill="#8b93a7" font-size="14">dealer hedging-flow monitor for equity index options   ·   generated 2026-08-16   ·   scripts/generate_architecture.py</text>
+<rect x="52.8" y="120.0" width="1622.4" height="100.8" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="142.0" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">EXTERNAL DATA</text>
+<text x="73.92" y="160.0" fill="#5d6577" font-size="9.5">fetched on a schedule</text>
+<rect x="52.8" y="245.76" width="1622.4" height="96.0" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="267.76" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">PROVIDERS</text>
+<text x="73.92" y="285.76" fill="#5d6577" font-size="9.5">first success wins</text>
+<text x="73.92" y="298.76" fill="#5d6577" font-size="9.5">never merged</text>
+<rect x="52.8" y="366.72" width="1622.4" height="100.8" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="388.72" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">STORAGE</text>
+<text x="73.92" y="406.72" fill="#5d6577" font-size="9.5">persisted before</text>
+<text x="73.92" y="419.72" fill="#5d6577" font-size="9.5">analytics run</text>
+<rect x="52.8" y="492.48" width="1622.4" height="249.6" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="514.48" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">ANALYTICS CORE</text>
+<text x="73.92" y="532.48" fill="#5d6577" font-size="9.5">pure functions</text>
+<text x="73.92" y="545.48" fill="#5d6577" font-size="9.5">deterministic</text>
+<rect x="52.8" y="767.04" width="1622.4" height="96.0" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="789.04" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">ORCHESTRATION</text>
+<text x="73.92" y="807.04" fill="#5d6577" font-size="9.5">the public API</text>
+<rect x="52.8" y="888.0" width="1622.4" height="100.8" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="910.0" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">INTERFACES</text>
+<text x="73.92" y="928.0" fill="#5d6577" font-size="9.5">CLI · scheduler</text>
+<text x="73.92" y="941.0" fill="#5d6577" font-size="9.5">web · library</text>
+<rect x="52.8" y="1013.76" width="1622.4" height="100.8" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="1035.76" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">OUTPUTS</text>
+<rect x="52.8" y="1139.52" width="1622.4" height="96.0" rx="10" fill="#12141b" stroke="#232833" stroke-width="1"/>
+<text x="73.92" y="1161.52" fill="#8b93a7" font-size="11" font-weight="700" letter-spacing="1.3">DEPLOYMENT</text>
+<text x="73.92" y="1179.52" fill="#5d6577" font-size="9.5">Docker Compose</text>
+<text x="73.92" y="1192.52" fill="#5d6577" font-size="9.5">behind nginx</text>
+<path d="M 398.23 216.0 L 398.23 232.08 L 943.2 232.08 L 943.2 248.16" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 722.8 216.0 L 722.8 232.08 L 943.2 232.08 L 943.2 248.16" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 993.35 216.0 L 993.35 232.08 L 943.2 232.08 L 943.2 248.16" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1257.48 216.0 L 1257.48 232.08 L 943.2 232.08 L 943.2 248.16" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1531.89 216.0 L 1531.89 232.08 L 943.2 232.08 L 943.2 248.16" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.2 339.36 L 943.2 366.72" fill="none" stroke="#4da3ff" stroke-width="2.0" marker-end="url(#arrow-strong)" opacity="0.95"/>
+<text x="953.2" y="346.04" fill="#4da3ff" font-size="11" font-style="italic">persist snapshot</text>
+<path d="M 943.2 467.52 L 943.2 491.52 L 394.92 491.52 L 394.92 515.52" fill="none" stroke="#4da3ff" stroke-width="2.0" marker-end="url(#arrow-strong)" opacity="0.95"/>
+<text x="679.06" y="484.52" fill="#4da3ff" font-size="11" font-style="italic">load + replay</text>
+<path d="M 1138.14 719.04 L 1138.14 744.24 L 943.2 744.24 L 943.2 769.44" fill="none" stroke="#4da3ff" stroke-width="2.0" marker-end="url(#arrow-strong)" opacity="0.95"/>
+<path d="M 1495.54 719.04 L 1495.54 744.24 L 943.2 744.24 L 943.2 769.44" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.2 860.64 L 943.2 876.72 L 418.7 876.72 L 418.7 892.8" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.2 860.64 L 943.2 876.72 L 807.99 876.72 L 807.99 892.8" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.2 860.64 L 943.2 876.72 L 1197.29 876.72 L 1197.29 892.8" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.2 860.64 L 943.2 876.72 L 1539.03 876.72 L 1539.03 892.8" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 418.7 984.0 L 418.7 1001.28 L 396.93 1001.28 L 396.93 1018.56" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 418.7 984.0 L 418.7 1001.28 L 750.41 1001.28 L 750.41 1018.56" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 807.99 984.0 L 807.99 1001.28 L 1127.97 1001.28 L 1127.97 1018.56" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1197.29 984.0 L 1197.29 1001.28 L 1505.52 1001.28 L 1505.52 1018.56" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1197.29 984.0 L 1197.29 1062.96 L 943.2 1062.96 L 943.2 1141.92" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 807.99 984.0 L 807.99 1062.96 L 943.2 1062.96 L 943.2 1141.92" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 561.36 559.68 L 594.0 559.68" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 926.88 559.68 L 959.52 559.68" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1292.4 559.68 L 1325.04 559.68" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 585.72 674.88 L 618.36 674.88" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 943.12 674.88 L 975.76 674.88" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<path d="M 1300.52 674.88 L 1333.16 674.88" fill="none" stroke="#6b7488" stroke-width="1.3" marker-end="url(#arrow)" opacity="0.6"/>
+<rect x="228.48" y="124.8" width="339.51" height="91.2" rx="8" fill="#1c2733" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="398.23" y="150.8" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">CBOE delayed quotes</text>
+<text x="398.23" y="169.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">free · no key · ~15 min</text>
+<text x="398.23" y="184.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">real OI + IV · DEFAULT</text>
+<rect x="600.63" y="124.8" width="244.34" height="91.2" rx="8" fill="#1c2733" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="722.8" y="150.8" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">yfinance</text>
+<text x="722.8" y="169.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">fallback</text>
+<text x="722.8" y="184.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">thinner IV</text>
+<rect x="877.61" y="124.8" width="231.48" height="91.2" rx="8" fill="#1c2733" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="993.35" y="150.8" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">Tradier</text>
+<text x="993.35" y="169.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">real-time</text>
+<text x="993.35" y="184.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">API key</text>
+<rect x="1141.74" y="124.8" width="231.48" height="91.2" rx="8" fill="#1c2733" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="1257.48" y="150.8" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">Polygon.io</text>
+<text x="1257.48" y="169.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">real-time</text>
+<text x="1257.48" y="184.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">API key</text>
+<rect x="1405.86" y="124.8" width="252.06" height="91.2" rx="8" fill="#1c2733" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="1531.89" y="150.8" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">Fixture files</text>
+<text x="1531.89" y="169.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">offline replay</text>
+<text x="1531.89" y="184.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">every test</text>
+<rect x="228.48" y="248.16" width="1429.44" height="91.2" rx="8" fill="#16281f" stroke="#3ddc84" stroke-width="1.6"/>
+<text x="943.2" y="274.15999999999997" fill="#d6f7e6" font-size="14.5" font-weight="600" text-anchor="middle">providers/  —  registry + ordered fallback</text>
+<text x="943.2" y="293.15999999999997" fill="#93a0b5" font-size="11.5" text-anchor="middle">tries each in order · first success wins · every snapshot tagged with its source</text>
+<text x="943.2" y="308.15999999999997" fill="#93a0b5" font-size="11.5" text-anchor="middle">→ ChainSnapshot (immutable · validated · IV never imputed)</text>
+<rect x="228.48" y="366.72" width="1429.44" height="100.8" rx="8" fill="#2a2413" stroke="#ffc857" stroke-width="1.6"/>
+<text x="943.2" y="392.72" fill="#ffeec2" font-size="14.5" font-weight="600" text-anchor="middle">store.py  —  SQLite (WAL) + optional Parquet mirror</text>
+<text x="943.2" y="411.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">snapshots · contracts · metrics · alerts      idempotent on (symbol, source, as_of)</text>
+<text x="943.2" y="426.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">day-over-day OI deltas · point-in-time replay · alert cooldown state</text>
+<rect x="228.48" y="515.52" width="332.88" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="394.92" y="541.52" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">greeks.py</text>
+<text x="394.92" y="560.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">Δ Γ vega vanna charm</text>
+<text x="394.92" y="575.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">analytic · vectorised</text>
+<rect x="594.0" y="515.52" width="332.88" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="760.44" y="541.52" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">exposure.py</text>
+<text x="760.44" y="560.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">GEX VEX CHEX DEX</text>
+<text x="760.44" y="575.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">dealer-signed dollars</text>
+<rect x="959.52" y="515.52" width="332.88" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1125.96" y="541.52" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">levels.py</text>
+<text x="1125.96" y="560.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">zero gamma (repriced)</text>
+<text x="1125.96" y="575.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">walls · max pain</text>
+<rect x="1325.04" y="515.52" width="332.88" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1491.48" y="541.52" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">flows.py</text>
+<text x="1491.48" y="560.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">charm decay path</text>
+<text x="1491.48" y="575.52" fill="#93a0b5" font-size="11.5" text-anchor="middle">vanna scenario ladder</text>
+<rect x="228.48" y="630.72" width="357.24" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="407.1" y="656.72" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">marketcal + expirations</text>
+<text x="407.1" y="675.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">VIX exp · SPX OpEx</text>
+<text x="407.1" y="690.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">cycle phase · flow vacuum</text>
+<rect x="618.36" y="630.72" width="324.76" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="780.74" y="656.72" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">termstructure.py</text>
+<text x="780.74" y="675.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">ATM IV curve</text>
+<text x="780.74" y="690.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">contango / backwardation</text>
+<rect x="975.76" y="630.72" width="324.76" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1138.14" y="656.72" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">regime.py</text>
+<text x="1138.14" y="675.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">five signals → one read</text>
+<text x="1138.14" y="690.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">narrative + conviction</text>
+<rect x="1333.16" y="630.72" width="324.76" height="88.32" rx="8" fill="#1a1e27" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1495.54" y="656.72" fill="#e6e6e6" font-size="14.5" font-weight="600" text-anchor="middle">strategy.py</text>
+<text x="1495.54" y="675.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">candidate structures</text>
+<text x="1495.54" y="690.72" fill="#93a0b5" font-size="11.5" text-anchor="middle">gating · risk · payoff</text>
+<rect x="228.48" y="769.44" width="1429.44" height="91.2" rx="8" fill="#12222e" stroke="#4da3ff" stroke-width="1.6"/>
+<text x="943.2" y="795.44" fill="#dbe9ff" font-size="14.5" font-weight="600" text-anchor="middle">analysis.py  —  analyze()   ·   analyze_snapshot()</text>
+<text x="943.2" y="814.44" fill="#93a0b5" font-size="11.5" text-anchor="middle">fetch → store → exposures → levels → term → charm → vanna → regime      → AnalysisResult  (6 KB JSON)</text>
+<rect x="228.48" y="892.8" width="380.43" height="91.2" rx="8" fill="#241a2e" stroke="#c9a3ff" stroke-width="1.6"/>
+<text x="418.7" y="918.8" fill="#eadcff" font-size="14.5" font-weight="600" text-anchor="middle">cli.py  (Typer)</text>
+<text x="418.7" y="937.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">analyze · levels · charm-decay</text>
+<text x="418.7" y="952.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">vanna-scenarios · strategy · report</text>
+<rect x="641.55" y="892.8" width="332.88" height="91.2" rx="8" fill="#241a2e" stroke="#c9a3ff" stroke-width="1.6"/>
+<text x="807.99" y="918.8" fill="#eadcff" font-size="14.5" font-weight="600" text-anchor="middle">watch.py  (APScheduler)</text>
+<text x="807.99" y="937.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">market-hours loop</text>
+<text x="807.99" y="952.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">INGESTER — writes the store</text>
+<rect x="1007.07" y="892.8" width="380.43" height="91.2" rx="8" fill="#241a2e" stroke="#c9a3ff" stroke-width="1.6"/>
+<text x="1197.29" y="918.8" fill="#eadcff" font-size="14.5" font-weight="600" text-anchor="middle">web/  (FastAPI + HTMX + ECharts)</text>
+<text x="1197.29" y="937.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">READER — reads the store</text>
+<text x="1197.29" y="952.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">auth · CSRF · SSE · rate limits</text>
+<rect x="1420.15" y="892.8" width="237.77" height="91.2" rx="8" fill="#241a2e" stroke="#c9a3ff" stroke-width="1.6"/>
+<text x="1539.03" y="918.8" fill="#eadcff" font-size="14.5" font-weight="600" text-anchor="middle">library API</text>
+<text x="1539.03" y="937.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">import dealerflow</text>
+<text x="1539.03" y="952.8" fill="#93a0b5" font-size="11.5" text-anchor="middle">notebooks · your code</text>
+<rect x="228.48" y="1018.56" width="336.89" height="91.2" rx="8" fill="#151922" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="396.93" y="1044.56" fill="#c7cdd9" font-size="14.5" font-weight="600" text-anchor="middle">charts.py</text>
+<text x="396.93" y="1063.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">matplotlib PNG</text>
+<text x="396.93" y="1078.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">profiles · heatmaps · payoffs</text>
+<rect x="598.01" y="1018.56" width="304.81" height="91.2" rx="8" fill="#151922" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="750.41" y="1044.56" fill="#c7cdd9" font-size="14.5" font-weight="600" text-anchor="middle">report.py</text>
+<text x="750.41" y="1063.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">Markdown · JSON</text>
+<text x="750.41" y="1078.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">self-contained HTML</text>
+<rect x="935.46" y="1018.56" width="385.02" height="91.2" rx="8" fill="#151922" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1127.97" y="1044.56" fill="#c7cdd9" font-size="14.5" font-weight="600" text-anchor="middle">alerts/</text>
+<text x="1127.97" y="1063.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">declarative YAML rules</text>
+<text x="1127.97" y="1078.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">console file discord slack email</text>
+<rect x="1353.11" y="1018.56" width="304.81" height="91.2" rx="8" fill="#151922" stroke="#8b93a7" stroke-width="1.6"/>
+<text x="1505.52" y="1044.56" fill="#c7cdd9" font-size="14.5" font-weight="600" text-anchor="middle">Browser UI</text>
+<text x="1505.52" y="1063.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">interactive charts</text>
+<text x="1505.52" y="1078.56" fill="#93a0b5" font-size="11.5" text-anchor="middle">live updates via SSE</text>
+<rect x="228.48" y="1141.92" width="1429.44" height="91.2" rx="8" fill="#2a1414" stroke="#ff8a8a" stroke-width="1.6"/>
+<text x="943.2" y="1167.92" fill="#ffd6d6" font-size="14.5" font-weight="600" text-anchor="middle">Docker Compose:    nginx (TLS · rate limits · X-Forwarded-For)    →    web   +   watch</text>
+<text x="943.2" y="1186.92" fill="#93a0b5" font-size="11.5" text-anchor="middle">shared data volume · healthchecks · non-root · verified SQLite backups · one worker (the refresh limiter is in-process)</text>
+<text x="57.6" y="1280.64" fill="#5d6577" font-size="11">Blue arrows = the primary data path.  The web app READS the store; the watch loop WRITES it — page loads never hit a provider.</text>
+</svg>

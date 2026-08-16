@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        include:
+          - os: macos-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,parquet,web]"
+
+      - name: Lint
+        run: ruff check src tests
+
+      - name: Format check
+        run: ruff format --check src tests
+
+      - name: Type check
+        run: mypy
+
+      - name: Test
+        # The suite is fully offline: every data path runs against committed fixtures, so CI
+        # never depends on a live market feed (which would fail on weekends and holidays).
+        run: pytest -q --cov=dealerflow --cov-report=xml -m "not network"
+
+      - name: Regenerate the architecture diagram
+        # Catches a broken generator, and proves the committed .vsdx package is well formed.
+        run: |
+          python scripts/generate_architecture.py
+          python scripts/generate_architecture.py --check
+
+      - name: Smoke-test the CLI
+        run: |
+          dealerflow --version
+          dealerflow calendar --months 2
+          dealerflow show-config
+          dealerflow hash-password --password ci-smoke-test-password | head -3
+
+      - name: Upload coverage
+        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: ignore

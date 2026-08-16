@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ symbol }} flow · dealerflow{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ symbol }} <span class="muted">dealer flow</span></h1>
+    <p class="muted">{{ result.regime.cycle.narrative() }}</p>
+  </div>
+  <div class="head-actions">
+    <select class="symbol-switch" onchange="location.href='/symbol/' + this.value">
+      {% for s in watchlist %}
+      <option value="{{ s }}" {{ 'selected' if s == symbol }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <form method="post" action="/actions/convention/toggle"
+          hx-post="/actions/convention/toggle" hx-target="#toast" hx-swap="innerHTML"
+          hx-on::after-request="setTimeout(() => location.reload(), 400)" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="small-btn" type="submit"
+              title="Recompute under the opposite dealer sign convention. If the read survives, it rests on something other than the assumption.">
+        Flip convention
+      </button>
+    </form>
+    <form method="post" action="/actions/refresh/{{ symbol }}"
+          hx-post="/actions/refresh/{{ symbol }}" hx-target="#toast" hx-swap="innerHTML" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="small-btn primary" type="submit">Refresh</button>
+    </form>
+  </div>
+</section>
+
+<section id="symbol-summary" class="card"
+         hx-get="/partials/symbol-summary/{{ symbol }}"
+         hx-trigger="df:snapshot from:body" hx-swap="innerHTML">
+  {% include "partials/symbol_summary.html" %}
+</section>
+
+<section class="card">
+  <header class="card-head">
+    <h2>Exposure by strike</h2>
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Metric">
+        {% for m, label in [('gex','GEX'),('vex','VEX'),('chex','CHEX'),('dex','DEX')] %}
+        <button class="seg {{ 'on' if m == metric }}" data-metric="{{ m }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+      <label class="ctl">Window
+        <input id="window-range" type="range" min="1" max="25" value="8" step="1">
+        <output id="window-out">8%</output>
+      </label>
+      <select id="expiry-filter" class="ctl-select"><option value="">All expiries</option></select>
+    </div>
+  </header>
+  <div id="chart-exposure" class="chart chart-tall"
+       data-symbol="{{ symbol }}" data-metric="{{ metric }}"></div>
+  <p class="muted small" id="exposure-unit"></p>
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <header class="card-head"><h2>Charm decay projection</h2></header>
+    <div id="chart-charm" class="chart" data-symbol="{{ symbol }}" data-days="{{ charm_days }}"></div>
+    <p class="muted small">
+      Mechanical dealer flow with spot and IV held fixed. Settlement runoff is plotted separately —
+      it is delta leaving the book at expiration, not decay, and is excluded from the totals.
+    </p>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2>Vanna scenarios</h2></header>
+    <div id="chart-vanna" class="chart" data-symbol="{{ symbol }}"></div>
+    <p class="muted small">
+      Bars are repriced; the line is the linear <code>−VEX × Δσ</code> estimate. Divergence is
+      vanna's non-linearity.
+    </p>
+  </section>
+</div>
+
+<section class="card">
+  <header class="card-head"><h2>ATM implied volatility term structure</h2></header>
+  <div id="chart-term" class="chart" data-symbol="{{ symbol }}"></div>
+</section>
+
+<section class="card">
+  <header class="card-head"><h2>Signals</h2></header>
+  <ul class="signals">
+    {% for s in result.regime.signals %}
+    <li class="signal dir-{{ s.direction }}">
+      <span class="signal-name">{{ s.name }}</span>
+      <span class="signal-strength" title="strength {{ '%.2f'|format(s.strength) }}">
+        <span style="width: {{ (s.strength * 100)|round|int }}%"></span>
+      </span>
+      <p>{{ s.detail }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if result.regime.notes %}
+  <ul class="notes">{% for n in result.regime.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endblock %}

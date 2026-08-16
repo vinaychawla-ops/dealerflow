@@ -1,0 +1,178 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dealerflow"
+version = "1.0.0"
+description = "Production-grade dealer hedging-flow monitor: GEX / VEX / CHEX / DEX, charm decay, vanna scenarios, and expiration-cycle regime detection for equity index options."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "dealerflow contributors" }]
+keywords = [
+  "options", "gamma-exposure", "gex", "vanna", "charm", "dealer-hedging",
+  "spx", "vix", "volatility", "market-microstructure",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Financial :: Investment",
+  "Typing :: Typed",
+]
+
+dependencies = [
+  "numpy>=1.23",
+  "pandas>=1.5",
+  "httpx>=0.24",
+  "pydantic>=2.0",
+  "pydantic-settings>=2.0",
+  "typer>=0.9",
+  "rich>=13.0",
+  "PyYAML>=6.0",
+  "tenacity>=8.0",
+  "matplotlib>=3.6",
+  "APScheduler>=3.10",
+]
+
+[project.optional-dependencies]
+# Parquet mirror of the snapshot store (SQLite always works without this).
+parquet = ["pyarrow>=12.0"]
+# Fallback chain provider + underlying daily history for EMAs.
+yfinance = ["yfinance>=0.2.40"]
+# Interactive local/VPS web application (`dealerflow serve`).
+# jinja2 renders the pages, itsdangerous signs the session cookie, python-multipart parses
+# form posts. No JS build step: the front-end assets are vendored by `dealerflow vendor-assets`.
+web = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "jinja2>=3.1",
+  "itsdangerous>=2.1",
+  "python-multipart>=0.0.9",
+]
+# Backwards-compatible alias for the old extra name.
+dashboard = ["dealerflow[web]"]
+dev = [
+  "pytest>=7.4",
+  "pytest-cov>=4.1",
+  "ruff>=0.5",
+  "mypy>=1.8",
+  "types-PyYAML",
+  "pandas-stubs",
+]
+all = [
+  "dealerflow[parquet,yfinance,web,dev]",
+]
+
+[project.scripts]
+dealerflow = "dealerflow.cli:app"
+
+[project.urls]
+Documentation = "https://github.com/your-org/dealerflow#readme"
+Source = "https://github.com/your-org/dealerflow"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dealerflow = ["py.typed", "resources/*.yaml", "web/templates/**/*.html", "web/static/**/*"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W",    # pycodestyle
+  "F",         # pyflakes
+  "I",         # isort
+  "N",         # pep8-naming
+  "UP",        # pyupgrade
+  "B",         # bugbear
+  "C4",        # comprehensions
+  "SIM",       # simplify
+  "RET",       # return
+  "PTH",       # pathlib
+  "PD",        # pandas-vet
+  "NPY",       # numpy
+  "RUF",
+]
+ignore = [
+  "E501",    # line length is handled by the formatter
+  "PD010",   # pivot/unstack is used deliberately for exposure grids
+  "PD011",   # .values is used deliberately on numeric frames
+  "B008",    # typer uses function calls in argument defaults by design
+  "RUF012",  # ClassVar annotations not required for our config dicts
+
+  # --- typing style: we target Python 3.9, so `typing.Optional`/`Dict`/`List` stay.
+  # These are not stylistic preferences. `pydantic` and `pydantic-settings` EVALUATE
+  # annotations at runtime to build validators, and `X | None` / `dict[str, int]` raise
+  # TypeError on 3.9 even with `from __future__ import annotations` in effect. Ruff enables
+  # these rules because it sees the __future__ import; it cannot see the runtime evaluation.
+  # Drop these ignores if and when the floor moves to 3.10.
+  "UP006",   # non-pep585-annotation  (Dict -> dict)
+  "UP007",   # non-pep604-annotation-union  (Union -> |)
+  "UP035",   # deprecated-import (typing.Dict etc.)
+  "UP045",   # non-pep604-annotation-optional (Optional -> | None)
+
+  # --- mathematical notation is intentional in docstrings and comments.
+  # The greeks modules document derivatives as "∂Δ/∂σ" and use a true minus sign in prose.
+  # Replacing those with ASCII lookalikes would make the maths harder to read, which is the
+  # opposite of what these rules are for.
+  "RUF001",  # ambiguous-unicode-character-string
+  "RUF002",  # ambiguous-unicode-character-docstring
+  "RUF003",  # ambiguous-unicode-character-comment
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["N802", "N806"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dealerflow"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.9"
+files = ["src/dealerflow", "scripts"]
+strict = true
+warn_unreachable = true
+disallow_untyped_defs = true
+no_implicit_reexport = true
+plugins = []
+
+[[tool.mypy.overrides]]
+# Optional extras that may not be installed in a given environment.
+module = [
+  "yfinance.*", "apscheduler.*", "matplotlib.*", "pyarrow.*",
+  "uvicorn.*", "fastapi.*", "starlette.*", "itsdangerous.*", "jinja2.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The dashboard is an optional extra. Without FastAPI installed its route decorators are
+# untyped, which is not a defect in our code — so the check is relaxed for this module only.
+module = ["dealerflow.dashboard", "dealerflow.web.*"]
+disallow_untyped_decorators = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "network: test requires live network access (deselect with '-m \"not network\"')",
+]
+filterwarnings = [
+  "ignore::DeprecationWarning:pkg_resources.*",
+]
+
+[tool.coverage.run]
+source = ["dealerflow"]
+branch = true

@@ -1,0 +1,96 @@
+{% if not candidates %}
+<section class="card">
+  <h2>No candidate structures</h2>
+  <p>
+    Either no archetype's flow conditions were met, or the chain had no liquid strikes to build
+    one. That is a legitimate answer — a forced suggestion in a regime that supports none would
+    be worse than silence.
+  </p>
+  <p class="muted small">Try a lower open-interest floor, a different target DTE, or check the
+    regime on the <a href="/symbol/{{ symbol }}">flow page</a>.</p>
+</section>
+{% endif %}
+
+{% for c in candidates %}
+<article class="card candidate">
+  <header class="candidate-head">
+    <div>
+      <h2>{{ loop.index }}. {{ c.name }}</h2>
+      <span class="badge dir-{{ c.direction }}">{{ c.direction.replace('_',' ') }}</span>
+      <span class="muted small">alignment {{ "%.0f%%"|format(c.alignment * 100) }}</span>
+    </div>
+    <div class="align-bar" title="Alignment with the flow read, not expected profit">
+      <span style="width: {{ (c.alignment * 100)|round|int }}%"></span>
+    </div>
+  </header>
+
+  <table class="legs">
+    <thead><tr><th></th><th>Contract</th><th>Mid</th><th>Bid/Ask</th><th>IV</th><th>Δ</th><th>OI</th></tr></thead>
+    <tbody>
+    {% for leg in c.legs %}
+      <tr>
+        <td><span class="side side-{{ leg.action }}">{{ leg.action|upper }}</span></td>
+        <td>{{ leg.expiry.strftime('%b %d') }} {{ "{:,.0f}".format(leg.strike) }}{{ leg.opt_type }}</td>
+        <td class="num">{{ "%.2f"|format(leg.price) }}</td>
+        <td class="num muted">{{ "%.2f"|format(leg.bid) }}/{{ "%.2f"|format(leg.ask) }}</td>
+        <td class="num">{{ "%.1f%%"|format(leg.iv * 100) }}</td>
+        <td class="num">{{ "%+.3f"|format(leg.delta) }}</td>
+        <td class="num muted">{{ "{:,.0f}".format(leg.open_interest) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="risk-row">
+    <span>net <strong>{{ 'credit' if c.is_credit else 'debit' }}
+      {{ (c.credit_received if c.is_credit else c.debit_paid) | money }}</strong></span>
+    <span>max profit {% if c.max_profit is none %}<em class="warn">unbounded</em>{% else %}{{ c.max_profit | money }}{% endif %}</span>
+    <span>max loss {% if c.max_loss is none %}<em class="danger">UNBOUNDED</em>{% else %}{{ c.max_loss | money }}{% endif %}</span>
+    <span class="emph">capital at risk {{ c.capital_at_risk | money }} <span class="muted">per structure</span></span>
+    {% if c.risk_reward %}<span>R:R {{ "%.2f"|format(c.risk_reward) }}</span>{% endif %}
+    {% if c.probability_otm %}<span>~{{ "%.0f%%"|format(c.probability_otm * 100) }} OTM</span>{% endif %}
+  </div>
+
+  {% if c.breakevens %}
+  <p class="muted small">breakeven{{ 's' if c.breakevens|length > 1 }}
+    {% for b in c.breakevens %}{{ "{:,.0f}".format(b) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+
+  <p class="greeks muted small">
+    delta {{ "{:+,.0f}".format(c.structure_greeks.delta_shares) }} sh ·
+    gamma {{ "{:+,.1f}".format(c.structure_greeks.gamma_shares_per_pct) }} sh/1% ·
+    vega {{ c.structure_greeks.vega_per_vol_pt | money }}/vol pt ·
+    theta {{ c.structure_greeks.theta_per_day | money }}/day
+    {% if c.spread_cost_pct %} · widest leg spread {{ "%.0f%%"|format(c.spread_cost_pct * 100) }}
+      of the structure price{% endif %}
+  </p>
+
+  <div class="payoff" id="payoff-{{ c.archetype }}" data-symbol="{{ symbol }}"
+       data-archetype="{{ c.archetype }}" data-dte="{{ dte }}" data-width="{{ width }}"
+       data-minoi="{{ min_oi }}" data-mindte="{{ min_dte }}"></div>
+
+  <p class="thesis"><strong>Thesis.</strong> {{ c.thesis }}</p>
+
+  {% if c.supports %}
+  <details open>
+    <summary class="ok">Supported by</summary>
+    <ul>{% for s in c.supports %}<li>{{ s }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <details open>
+    <summary class="danger">Risks</summary>
+    <ul>{% for r in c.risks %}<li>{{ r }}</li>{% endfor %}</ul>
+  </details>
+  <details open>
+    <summary class="warn">Thesis is void if</summary>
+    <ul>{% for i in c.invalidation %}<li>{{ i }}</li>{% endfor %}</ul>
+  </details>
+  {% if c.management %}
+  <details>
+    <summary>Timing</summary>
+    <ul>{% for m in c.management %}<li>{{ m }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% for n in c.notes %}<p class="muted small">note: {{ n }}</p>{% endfor %}
+</article>
+{% endfor %}
